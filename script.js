@@ -59,8 +59,10 @@ function update(){
   current=mix(q);
   var s=current?score(current,goal.c):0;
   $('paint').style.background=current||'#fffaf0';
-  $('score').textContent=!current?'Toca una pintura':s+'% parecido'+(s>=80&&s<100?' · Guardar':'!');
-  tiles.forEach(function(t,i){var e=t.lastChild;e.textContent=q[i];e.hidden=!q[i];});
+  $('score').innerHTML=!current?'Toca una pintura':'<b>'+s+'%</b> parecido'+(s>=80&&s<100?'<small>Guardar</small>':'!');
+  $('score').className=s===100?'perfect':'';
+  if(s===100&&$('win').hidden)Sound.play('win',.22);
+  tiles.forEach(function(t,i){var e=t.lastChild;e.textContent=q[i];e.className=q[i]?'':'zero';});
   $('win').hidden=s<100;
 }
 var timer;
@@ -103,10 +105,10 @@ function showList(){
   var list=$('list'),a=load();list.innerHTML='';list.scrollTop=0;
   if(!a.length)el('p','row','Todavía no hay recetas. ¡Mezcla un color y guárdalo aquí! 🎨',list);
   a.forEach(function(r,k){
-    var card=el('div','rec','<span class="sw" style="background:'+r.m+'"></span><div class="info"><b>'+r.n+'</b><br>'+r.p+'% · '+steps(r)+' pasos<br>'+
-      r.q.map(function(n,i){return '<span class="dot"><i style="background:'+P[i][1]+'"></i>'+n+'</span>';}).join('')+'</div>',list);
+    var card=el('div','rec','<span class="sw" style="background:'+r.m+'"></span><div class="info"><b>'+r.n+'</b><br>'+r.p+'% parecido · '+steps(r)+' pasos<br>'+
+      r.q.map(function(n,i){return '<span class="dot'+(n?'':' z')+'"><i style="background:'+P[i][1]+'"></i>'+n+'</span>';}).join('')+'</div>',list);
     card.onclick=function(){detail(r);};
-    el('button','del','🗑',card).onclick=function(e){
+    el('button','del','<svg class="ic" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg>',card).onclick=function(e){
       e.stopPropagation();
       if(confirm('¿Borrar la receta "'+r.n+'"?')){a.splice(k,1);if(store(a))showList();}
     };
