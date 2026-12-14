@@ -1,0 +1,185 @@
+(function(){
+'use strict';
+var P=[['Negro','#1f1f22',1],['Blanco titanio','#fbfaf6',1.3],['Bermellón','#e8452c',1],['Naranja','#f7861d',1],['Amarillo limón','#fbe12d',1],
+['Azul ultramar','#2b48b4',1],['Azul cerúleo','#1f93d6',1],['Siena tostada','#94461f',1],['Verde viridiana','#22705a',1],['Verde vejiga','#6f8a1f',1]];
+var KEY='recetas-mezcla';
+function $(id){return document.getElementById(id);}
+function rgb(h){return [1,3,5].map(function(i){return parseInt(h.substr(i,2),16);});}
+function hex(c){return '#'+c.map(function(v){return (256+Math.round(v)).toString(16).slice(1);}).join('');}
+function lin(v){v/=255;return v<=.04045?v/12.92:Math.pow((v+.055)/1.055,2.4);}
+function srgb(v){return 255*(v<=.0031308?v*12.92:1.055*Math.pow(v,1/2.4)-.055);}
+var R=P.map(function(p){return rgb(p[1]).map(function(v){return Math.max(.015,Math.min(.98,lin(v)));});});
+/* Pigment mix: blend of Kubelka-Munk and weighted geometric mean */
+function mix(q){
+  var out=[],c,i,w,ks,lg,t,km;
+  for(c=0;c<3;c++){
+    ks=lg=t=0;
+    for(i=0;i<10;i++){if(!q[i])continue;w=q[i]*P[i][2];t+=w;ks+=w*Math.pow(1-R[i][c],2)/(2*R[i][c]);lg+=w*Math.log(R[i][c]);}
+    if(!t)return null;
+    ks/=t;km=1+ks-Math.sqrt(ks*ks+2*ks);
+    out.push(srgb(Math.pow(km,.4)*Math.pow(Math.exp(lg/t),.6)));
+  }
+  return hex(out);
+}
+function lab(h){
+  var c=rgb(h).map(lin),r=c[0],g=c[1],b=c[2];
+  function f(t){return t>.008856?Math.pow(t,1/3):7.787*t+16/116;}
+  var x=f((.4124*r+.3576*g+.1805*b)/.9505),y=f(.2126*r+.7152*g+.0722*b),z=f((.0193*r+.1192*g+.9505*b)/1.089);
+  return [116*y-16,500*(x-y),200*(y-z)];
+}
+function score(a,b){
+  var x=lab(a),y=lab(b),d=Math.sqrt(Math.pow(x[0]-y[0],2)+Math.pow(x[1]-y[1],2)+Math.pow(x[2]-y[2],2));
+  return d<1?100:Math.max(0,Math.min(99,Math.round(100-d*1.2)));
+}
+function colorName(h){
+  var c=rgb(h),mx=Math.max.apply(0,c),mn=Math.min.apply(0,c),d=mx-mn,l=lab(h)[0],hu=0,n;
+  if(d)hu=60*(mx===c[0]?((c[1]-c[2])/d+6)%6:mx===c[1]?(c[2]-c[0])/d+2:(c[0]-c[1])/d+4);
+  if(!mx||d/mx<.15)n=l>80?'Blanco':l<25?'Negro':'Gris';
+  else n=hu<18||hu>=345?'Rojo':hu<42?(l<50?'Marrón':'Naranja'):hu<68?(l<55?'Oliva':'Amarillo'):hu<160?'Verde':hu<200?'Turquesa':hu<250?'Azul':hu<295?'Violeta':'Rosa';
+  return n+(l>70?' claro':l<35?' oscuro':' medio');
+}
+
+var q,history,goal,current,full;
+function zeros(){return [0,0,0,0,0,0,0,0,0,0];}
+function newGoal(color,recipe){
+  goal={c:color,q:recipe,n:colorName(color)};
+  $('tsw').style.background=color;$('tname').textContent=goal.n;reset();
+}
+function randomGoal(){
+  var r,n,i,k,c;
+  do{
+    r=zeros();n=2+Math.floor(Math.random()*3);
+    for(k=0;k<n;k++){i=Math.floor(Math.random()*10);if(i===0&&Math.random()<.7)i=1;r[i]+=r[i]<2?1:0;}
+    c=mix(r);
+  }while(r.filter(Boolean).length<2||(goal&&score(c,goal.c)>75));
+  newGoal(c,r);
+}
+function reset(){q=zeros();history=[];update();}
+function update(){
+  current=mix(q);
+  var s=current?score(current,goal.c):0;
+  $('paint').style.background=current||'#fffaf0';
+  $('score').textContent=!current?'Toca una pintura':s+'% parecido'+(s>=80&&s<100?' · Guardar':'!');
+  tiles.forEach(function(t,i){var e=t.lastChild;e.textContent=q[i];e.hidden=!q[i];});
+  $('win').hidden=s<100;
+}
+var timer;
+function toast(msg){var t=$('toast');t.textContent=msg;t.hidden=false;clearTimeout(timer);timer=setTimeout(function(){t.hidden=true;},3000);}
+
+var tiles=P.map(function(p,i){
+  var b=document.createElement('button');
+  b.className='tile';b.style.left=(2.5+i%5*19.2)+'%';b.style.top=i<5?'2%':'52%';
+  b.innerHTML='<i style="background:'+p[1]+'"></i>'+p[0]+'<em></em>';
+  b.onclick=function(){q[i]++;history.push(i);update();};
+  $('paints').appendChild(b);return b;
+});
+function hint(){
+  var sum=function(a){return a.reduce(function(x,y){return x+y;},0);},best=-1,val=0,i,t,v,d;
+  if(current&&score(current,goal.c)===100)return toast('¡Ya lo tienes!');
+  if(goal.q){
+    for(i=0;i<10;i++)if(q[i]&&!goal.q[i])return toast('El '+P[i][0]+' no hace falta. Prueba con Deshacer.');
+    t=sum(goal.q);v=sum(q)||1;
+    for(i=0;i<10;i++){d=goal.q[i]/t-q[i]/v;if(d>val){val=d;best=i;}}
+  }else{
+    val=current?score(current,goal.c):-1;
+    for(i=0;i<10;i++){t=q.slice();t[i]++;v=score(mix(t),goal.c);if(v>val){val=v;best=i;}}
+  }
+  if(best<0)return toast('Ya estás muy cerca. Prueba deshacer un paso.');
+  var extra=current&&lab(goal.c)[0]-lab(current)[0]>5&&best===1?' para aclarar':'';
+  toast('Prueba añadir un poco de '+P[best][0]+extra+'.');
+}
+
+function load(){try{return JSON.parse(localStorage.getItem(KEY))||[];}catch(e){return [];}}
+function store(a){try{localStorage.setItem(KEY,JSON.stringify(a));return true;}catch(e){toast('No se pudo guardar en este teléfono.');return false;}}
+function save(){
+  var a=load(),same=a.some(function(r){return r.t===goal.c&&r.q.join()===q.join();});
+  if(same)return toast('Esta receta ya está guardada.');
+  a.unshift({n:goal.n,t:goal.c,m:current,q:q.slice(),p:score(current,goal.c)});
+  if(store(a))toast('✓ Receta guardada');
+}
+function el(tag,cls,html,parent){var e=document.createElement(tag);e.className=cls;e.innerHTML=html;parent.appendChild(e);return e;}
+function steps(r){return r.q.reduce(function(x,y){return x+y;},0);}
+function showList(){
+  var list=$('list'),a=load();list.innerHTML='';list.scrollTop=0;
+  if(!a.length)el('p','row','Todavía no hay recetas. ¡Mezcla un color y guárdalo aquí! 🎨',list);
+  a.forEach(function(r,k){
+    var card=el('div','rec','<span class="sw" style="background:'+r.m+'"></span><div class="info"><b>'+r.n+'</b><br>'+r.p+'% · '+steps(r)+' pasos<br>'+
+      r.q.map(function(n,i){return '<span class="dot"><i style="background:'+P[i][1]+'"></i>'+n+'</span>';}).join('')+'</div>',list);
+    card.onclick=function(){detail(r);};
+    el('button','del','🗑',card).onclick=function(e){
+      e.stopPropagation();
+      if(confirm('¿Borrar la receta "'+r.n+'"?')){a.splice(k,1);if(store(a))showList();}
+    };
+  });
+}
+function detail(r){
+  var list=$('list');list.innerHTML='';list.scrollTop=0;
+  el('button','btn cream full','‹ Volver a la lista',list).onclick=showList;
+  el('div','rec','<span class="sw" style="background:'+r.m+'"></span><div><b>'+r.n+'</b><br>'+r.p+'% parecido</div>',list);
+  r.q.forEach(function(n,i){el('div','row','<i style="background:'+P[i][1]+'"></i>'+P[i][0]+'<b>'+n+'</b>',list);});
+  el('button','btn teal full','Practicar este color',list).onclick=function(){
+    newGoal(r.t,score(mix(r.q),r.t)===100?r.q.slice():null);$('recModal').hidden=true;
+  };
+}
+
+/* Colour wheel */
+var cv=$('wheel'),cx=cv.getContext('2d'),ring=document.createElement('canvas'),H=20,S=.7,V=.8,drag=null,picked;
+ring.width=ring.height=280;
+(function(){var g=ring.getContext('2d'),a;g.lineWidth=30;for(a=0;a<360;a+=2){g.strokeStyle='hsl('+a+',100%,50%)';g.beginPath();g.arc(140,140,122,a*Math.PI/180,(a+3)*Math.PI/180);g.stroke();}})();
+function hsv(h,s,v){return hex([5,3,1].map(function(n){var k=(n+h/60)%6;return 255*v*(1-s*Math.max(0,Math.min(k,4-k,1)));}));}
+function mark(x,y){cx.lineWidth=5;cx.strokeStyle='#222';cx.beginPath();cx.arc(x,y,9,0,7);cx.stroke();cx.lineWidth=2;cx.strokeStyle='#fff';cx.stroke();}
+function draw(){
+  cx.clearRect(0,0,280,280);cx.drawImage(ring,0,0);
+  cx.fillStyle=hsv(H,1,1);cx.fillRect(68,68,144,144);
+  [['#fff','rgba(255,255,255,0)',212,68],['rgba(0,0,0,0)','#000',68,212]].forEach(function(a){
+    var g=cx.createLinearGradient(68,68,a[2],a[3]);g.addColorStop(0,a[0]);g.addColorStop(1,a[1]);cx.fillStyle=g;cx.fillRect(68,68,144,144);
+  });
+  mark(140+122*Math.cos(H*Math.PI/180),140+122*Math.sin(H*Math.PI/180));mark(68+S*144,212-V*144);
+  picked=hsv(H,S,V);$('preview').style.background=picked;
+}
+function point(e,start){
+  var t=e.touches?e.touches[0]:e,b=cv.getBoundingClientRect(),x=(t.clientX-b.left)*280/b.width,y=(t.clientY-b.top)*280/b.height;
+  if(start){var d=Math.sqrt((x-140)*(x-140)+(y-140)*(y-140));drag=d>103?'h':'sv';}
+  if(!drag)return;
+  e.preventDefault();
+  if(drag==='h')H=(Math.atan2(y-140,x-140)*180/Math.PI+360)%360;
+  else{S=Math.max(0,Math.min(1,(x-68)/144));V=Math.max(0,Math.min(1,(212-y)/144));}
+  draw();
+}
+['touchstart','mousedown'].forEach(function(n){cv.addEventListener(n,function(e){point(e,true);},{passive:false});});
+['touchmove','mousemove'].forEach(function(n){cv.addEventListener(n,function(e){point(e);},{passive:false});});
+['touchend','touchcancel','mouseup'].forEach(function(n){window.addEventListener(n,function(){drag=null;});});
+
+$('random').onclick=$('next').onclick=randomGoal;
+$('reset').onclick=function(){reset();toast('Plato limpio');};
+$('undo').onclick=function(){if(!history.length)return toast('No hay nada que deshacer.');q[history.pop()]--;update();};
+$('hint').onclick=hint;
+$('save').onclick=save;
+$('score').onclick=function(){if(current&&score(current,goal.c)>=80)save();};
+$('pick').onclick=function(){$('pickModal').hidden=false;draw();};
+$('cancel').onclick=function(){$('pickModal').hidden=true;};
+$('ok').onclick=function(){$('pickModal').hidden=true;newGoal(picked,null);};
+$('saved').onclick=function(){$('recModal').hidden=false;showList();};
+$('x').onclick=$('close').onclick=function(){$('recModal').hidden=true;};
+
+function size(){
+  var w=Math.floor(Math.min(window.innerWidth,window.innerHeight*.5625,520));
+  [$('stage'),$('recStage')].forEach(function(s){s.style.width=w+'px';s.style.height=w*16/9+'px';s.style.fontSize=w/24+'px';});
+}
+window.addEventListener('resize',size);size();randomGoal();
+
+if('serviceWorker' in navigator){
+  var sw=navigator.serviceWorker,had=!!sw.controller,waiting;
+  var offer=function(w){waiting=w;$('update').hidden=false;};
+  $('update').onclick=function(){waiting.postMessage('skip');};
+  sw.addEventListener('controllerchange',function(){if(had)location.reload();had=true;});
+  sw.register('service-worker.js').then(function(reg){
+    if(reg.waiting&&sw.controller)offer(reg.waiting);
+    reg.addEventListener('updatefound',function(){
+      var w=reg.installing;
+      w.addEventListener('statechange',function(){if(w.state==='installed'&&sw.controller)offer(w);});
+    });
+  });
+  sw.ready.then(function(){$('offline').hidden=false;if(!had)toast('✓ ¡Lista! Ya puedes jugar sin internet.');});
+}
+})();

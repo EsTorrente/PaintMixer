@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#2f6d70">
+<title>Mi estudio de color</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="assets/icons/icon-192.png">
+<link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head><body>
+<main id="stage" class="stage">
+ <div id="paint"></div>
+ <img class="bg" src="assets/main-background.png" alt="">
+ <div id="offline" hidden>✓ Lista sin internet</div>
+ <button id="random" class="btn teal">🎲<br>Otro color</button>
+ <div id="target"><i id="tsw"></i><div><b id="tname"></b><small>¡Intenta mezclarlo!</small></div></div>
+ <button id="score"></button>
+ <button id="reset" class="btn teal ctl">↺ Reiniciar</button>
+ <button id="undo" class="btn blue ctl">↶ Deshacer</button>
+ <button id="hint" class="btn yellow ctl">💡 Pista</button>
+ <div id="paints"></div>
+ <div id="win" class="card" hidden><b>🎉 ¡Lo lograste! Color perfecto</b>
+  <button id="save" class="btn teal">Guardar receta</button><button id="next" class="btn yellow">Siguiente color</button></div>
+ <button id="pick" class="btn cream">🎨 Elegir color</button>
+ <button id="saved" class="btn teal">📚 Mis recetas</button>
+</main>
+<div id="pickModal" class="modal" hidden><div class="card sheet">
+ <b>Elige un color</b><canvas id="wheel" width="280" height="280"></canvas><div id="preview"></div>
+ <button id="cancel" class="btn cream">Cancelar</button><button id="ok" class="btn teal">Usar este color</button>
+</div></div>
+<div id="recModal" class="modal" hidden><div id="recStage" class="stage">
+ <img class="bg" src="assets/recipes-background.png" alt="">
+ <h2>Recetas guardadas</h2><button id="x" class="btn teal" aria-label="Cerrar">✕</button>
+ <div id="list"></div><button id="close" class="btn teal">Cerrar</button>
+</div></div>
+<div id="toast" role="status" hidden></div>
+<button id="update" class="btn yellow" hidden>Hay una versión nueva. Tocar para actualizar</button>
+<script src="script.js"></script>
+</body></html>
