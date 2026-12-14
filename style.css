@@ -101,3 +101,7 @@ button:active{opacity:.7}
 #paints{top:56%;height:28.7%}
 #win{top:55.7%;height:29%}
 #pick,#saved{top:88%;height:8%}
+
+.folder{display:flex;align-items:center;width:100%;min-height:3.6em;text-align:left;font-size:1.05em}
+.folder i{width:2.2em;height:2.2em;margin-right:.7em;border-radius:48% 55% 44% 53%;border:2px solid #fff;box-shadow:0 2px 3px rgba(60,45,25,.3)}
+.folder b{flex:1}
