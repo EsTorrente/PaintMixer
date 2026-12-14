@@ -1,2 +1,2 @@
-{"name":"Mi estudio de color","short_name":"Mezclas","lang":"es","start_url":"./","scope":"./","display":"standalone","orientation":"portrait","background_color":"#fdf3df","theme_color":"#2f6d70",
+{"name":"Mi estudio de color","short_name":"Mezclas","lang":"es","start_url":"./","scope":"./","display":"standalone","orientation":"portrait","background_color":"#fdf3df","theme_color":"#d0e4dd",
 "icons":[{"src":"assets/icons/icon-192.png","sizes":"192x192","type":"image/png"},{"src":"assets/icons/icon-512.png","sizes":"512x512","type":"image/png"}]}

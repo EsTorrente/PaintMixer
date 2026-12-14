@@ -166,7 +166,9 @@ $('x').onclick=$('close').onclick=function(){$('recModal').hidden=true;};
 
 function size(){
   var w=Math.floor(Math.min(window.innerWidth,window.innerHeight*.5625,520));
-  [$('stage'),$('recStage')].forEach(function(s){s.style.width=w+'px';s.style.height=w*16/9+'px';s.style.fontSize=w/24+'px';});
+  [$('stage'),$('recStage')].forEach(function(s){var r=s.id==='stage'?2122/1080:16/9,sw=s.id==='stage'?Math.floor(Math.min(window.innerWidth,window.innerHeight/r,520)):w;
+    s.style.width=sw+'px';s.style.height=sw*r+'px';
+    if(s.id==='stage')s.style.marginTop=Math.max(0,window.innerHeight-sw*r)+'px';s.style.fontSize=sw/24+'px';});
 }
 window.addEventListener('resize',size);size();randomGoal();
 

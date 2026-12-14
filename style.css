@@ -1,5 +1,5 @@
 *{box-sizing:border-box;margin:0;padding:0}
-html,body{height:100%;overflow:hidden;background:#8fc3bb}
+html,body{height:100%;overflow:hidden;background:#d0e4dd}
 body{font-family:Roboto,"Segoe UI",sans-serif;color:#234f55;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 [hidden]{display:none!important}
 button{font:inherit;font-weight:700;color:inherit;border:0;cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none}
@@ -91,3 +91,13 @@ button:active{opacity:.7}
 .dot i,.row i{box-shadow:inset -1px -2px 2px rgba(0,0,0,.2)}
 .rec .del{position:absolute;right:.4em;top:.4em;width:2.4em;height:2.4em;background:#eee5d0;color:#5d6f6d}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* ---- Positions for the 1080x2122 background ---- */
+#target{top:6.2%;height:7.8%}
+#random{top:6.7%}
+#score{top:14.9%;height:5.1%}
+#paint{top:22.95%;height:18.3%}
+.ctl{top:47.1%;height:6.6%}
+#paints{top:56%;height:28.7%}
+#win{top:55.7%;height:29%}
+#pick,#saved{top:88%;height:8%}

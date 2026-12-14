@@ -1,5 +1,5 @@
 // Change the number (v2, v3...) every time you publish changes
-var VERSION = 'mezcla-v2';
+var VERSION = 'mezcla-v3';
 var FILES = ['./','index.html','style.css','script.js','sound.js','manifest.json',
   'assets/main-background.png','assets/recipes-background.png',
   'assets/icons/icon-192.png','assets/icons/icon-512.png'];
