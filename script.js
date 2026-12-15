@@ -165,15 +165,40 @@ var FOLDERS=[['Rojo','Rojos','#d9453a'],['Naranja','Naranjas','#f28a2e'],['Amari
 ['Blanco','Blancos','#f7f4ea'],['Gris','Grises','#9a9a98'],['Negro','Negros','#2a2a2c']];
 function folderName(h){var f=family(h),i;for(i=0;i<FOLDERS.length;i++)if(FOLDERS[i][0]===f)return FOLDERS[i][1];return f;}
 function family(h){var n=colorName(h).split(' ')[0];return n==='Oliva'?'Verde':n;}
+var sortMode='tonos',curOpen,ORD=[['tonos','Por tonos'],['nuevas','Más recientes'],['viejas','Más antiguas'],['az','Orden alfabético']];
+try{sortMode=localStorage.getItem('orden')||'tonos';}catch(e){}
+function sortRecipes(arr){
+  arr.sort(function(x,y){
+    var c=sortMode==='az'?x.n.localeCompare(y.n,'es'):sortMode==='nuevas'?y.id-x.id:sortMode==='viejas'?x.id-y.id:lab(y.t)[0]-lab(x.t)[0];
+    return c||y.id-x.id;
+  });
+}
+$('sort').onclick=function(){
+  var m=$('sortMenu');
+  if(!m.hidden){m.hidden=true;return;}
+  m.innerHTML='';
+  ORD.forEach(function(o){
+    el('button','opt'+(o[0]===sortMode?' on':''),(o[0]===sortMode?'✓ ':'')+o[1],m).onclick=function(){
+      sortMode=o[0];try{localStorage.setItem('orden',sortMode);}catch(e){}
+      showList(curOpen);
+    };
+  });
+  m.hidden=false;
+};
 function showList(open){
   var NEW=lastId();
   var list=$('list'),a=load(),inside=a.filter(function(r){return family(r.t)===open;});list.innerHTML='';list.scrollTop=0;
+  sortRecipes(inside);curOpen=open;$('sort').hidden=!a.length;$('sortMenu').hidden=true;
   if(!a.length)el('p','row','Todavía no hay recetas. ¡Mezcla un color y guárdalo aquí! 🎨',list);
   if(!inside.length){
-    FOLDERS.forEach(function(f){
-      var n=a.filter(function(r){return family(r.t)===f[0];}).length,fresh=a.some(function(r){return r.id===NEW&&family(r.t)===f[0];});
-      if(!n)return;
-      el('button','rec folder','<i style="background:'+f[2]+'"></i><b>'+f[1]+(fresh?TAG:'')+'</b><span>'+n+' ›</span>',list).onclick=function(){showList(f[0]);};
+    FOLDERS.map(function(f,k){
+      var inF=a.filter(function(r){return family(r.t)===f[0];}),ids=inF.map(function(r){return r.id;});
+      return {f:f,i:k,n:inF.length,fresh:ids.indexOf(NEW)>=0,hi:Math.max.apply(0,ids),lo:Math.min.apply(0,ids)};
+    }).filter(function(o){return o.n;}).sort(function(x,y){
+      var c=sortMode==='az'?x.f[1].localeCompare(y.f[1],'es'):sortMode==='nuevas'?y.hi-x.hi:sortMode==='viejas'?x.lo-y.lo:0;
+      return c||x.i-y.i;
+    }).forEach(function(o){
+      el('button','rec folder','<i style="background:'+o.f[2]+'"></i><b>'+o.f[1]+(o.fresh?TAG:'')+'</b><span>'+o.n+' ›</span>',list).onclick=function(){showList(o.f[0]);};
     });
     return;
   }
@@ -190,7 +215,7 @@ function showList(open){
   });
 }
 function detail(r){
-  var list=$('list');list.innerHTML='';list.scrollTop=0;
+  var list=$('list');list.innerHTML='';list.scrollTop=0;$('sort').hidden=true;$('sortMenu').hidden=true;
   el('button','btn cream full','‹ Volver a la carpeta',list).onclick=function(){showList(family(r.t));};
   if(r.id===lastId()){try{localStorage.removeItem('ultima');}catch(e){}}
   var c=el('div','rec','<span class="sw" style="background:'+(mix(r.q)||r.m)+'"></span><div class="info"><span class="lbl">✏ Toca el nombre para cambiarlo</span><input class="nm" maxlength="24" aria-label="Nombre de la receta"><br>'+(r.f?'Mezcla libre':r.p+'% parecido')+'</div>',list),
@@ -272,7 +297,7 @@ $('ok').onclick=function(){
 $('free').onclick=function(){if(free)randomGoal();else{setFree(true);reset();}};
 $('fsave').onclick=save;
 $('saved').onclick=function(){openM('recModal');showList();};
-$('x').onclick=$('close').onclick=function(){closeM('recModal');};
+$('close').onclick=function(){closeM('recModal');};
 
 function size(){
   var W=window.innerWidth,H=window.innerHeight;
@@ -294,7 +319,7 @@ size();
 })();
 
 if('serviceWorker' in navigator){
-  var sw=navigator.serviceWorker,had=!!sw.controller,waiting;
+  var sw=navigator.serviceWorker,had=!!sw.controller,first=!sw.controller,waiting;
   var offer=function(w){waiting=w;$('update').hidden=false;};
   $('update').onclick=function(){waiting.postMessage('skip');};
   sw.addEventListener('controllerchange',function(){if(had)location.reload();had=true;});
@@ -305,6 +330,6 @@ if('serviceWorker' in navigator){
       w.addEventListener('statechange',function(){if(w.state==='installed'&&sw.controller)offer(w);});
     });
   });
-  sw.ready.then(function(){$('offline').hidden=false;if(!had)toast('✓ ¡Lista! Ya puedes jugar sin internet.');});
+  sw.ready.then(function(){if(first)toast('✓ ¡Lista! Ya puedes jugar sin internet.');});
 }
 })();

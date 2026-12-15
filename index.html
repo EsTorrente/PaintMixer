@@ -11,7 +11,6 @@
 <main id="stage" class="stage">
  <div id="paint"></div>
  <img class="bg" src="assets/main-background.png" alt="">
- <div id="offline" hidden>✓ Lista sin internet</div>
  <button id="mute" aria-label="Sonido"><svg class="ic" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="on" d="M16 9q2 3 0 6M19 6q4 6 0 12"/><path class="off" d="M16 9l6 6M22 9l-6 6"/></svg></button>
  <button id="free" class="btn yellow" aria-label="Cambiar entre retos y modo libre"><span class="a"><svg class="ic" viewBox="0 0 24 24"><path d="M4 20l4-1 11-11-3-3L5 16zM14 6l3 3"/></svg><small>Libre</small></span><span class="b"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg><small>Retos</small></span></button>
  <button id="random" class="btn teal" aria-label="Otro color"><svg class="ic" viewBox="0 0 24 24"><path d="M4 10a8 8 0 0 1 14-4l2 2M20 3v5h-5M20 14a8 8 0 0 1-14 4l-2-2M4 21v-5h5"/></svg><small>Otro</small></button>
@@ -33,8 +32,9 @@
 </div></div>
 <div id="recModal" class="modal" hidden><div id="recStage" class="stage">
  <img class="bg" src="assets/recipes-background.png" alt="">
- <h2>Recetas guardadas</h2><button id="x" class="btn teal" aria-label="Cerrar">✕</button>
- <div id="list"></div><div id="more" hidden>⌄ Desliza para ver más</div><button id="close" class="btn teal">Cerrar</button>
+ <h2>Recetas guardadas</h2><button id="sort" class="btn teal" aria-label="Ordenar recetas"><svg class="ic" viewBox="0 0 24 24"><path d="M4 7h16M7 12h10M10 17h4"/></svg><small>Orden</small></button>
+ <div id="sortMenu" class="card" hidden></div>
+ <div id="list"></div><div id="more" hidden aria-label="Hay más abajo"><svg class="ic" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></div><button id="close" class="btn teal">Cerrar</button>
 </div></div>
 <div id="toast" role="status" hidden></div>
 <button id="update" class="btn yellow" hidden>Hay una versión nueva. Tocar para actualizar</button>
