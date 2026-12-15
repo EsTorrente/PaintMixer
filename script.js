@@ -8,19 +8,8 @@ function rgb(h){return [1,3,5].map(function(i){return parseInt(h.substr(i,2),16)
 function hex(c){return '#'+c.map(function(v){return (256+Math.round(v)).toString(16).slice(1);}).join('');}
 function lin(v){v/=255;return v<=.04045?v/12.92:Math.pow((v+.055)/1.055,2.4);}
 function srgb(v){return 255*(v<=.0031308?v*12.92:1.055*Math.pow(v,1/2.4)-.055);}
-var R=P.map(function(p){return rgb(p[1]).map(function(v){return Math.max(.015,Math.min(.98,lin(v)));});});
-/* Pigment mix: blend of Kubelka-Munk and weighted geometric mean */
-function mix(q){
-  var out=[],c,i,w,ks,lg,t,km;
-  for(c=0;c<3;c++){
-    ks=lg=t=0;
-    for(i=0;i<10;i++){if(!q[i])continue;w=q[i]*P[i][2];t+=w;ks+=w*Math.pow(1-R[i][c],2)/(2*R[i][c]);lg+=w*Math.log(R[i][c]);}
-    if(!t)return null;
-    ks/=t;km=1+ks-Math.sqrt(ks*ks+2*ks);
-    out.push(srgb(Math.pow(km,.4)*Math.pow(Math.exp(lg/t),.6)));
-  }
-  return hex(out);
-}
+P.forEach(function(p,i){p[1]=Pigments.swatch(i);});
+function mix(q){return Pigments.mix(q);}
 function lab(h){
   var c=rgb(h).map(lin),r=c[0],g=c[1],b=c[2];
   function f(t){return t>.008856?Math.pow(t,1/3):7.787*t+16/116;}
@@ -39,9 +28,14 @@ function colorName(h){
   return n+(l>70?' claro':l<35?' oscuro':' medio');
 }
 
-var q,history,goal,current,full;
+var q,history,goal,current,free=false;
 function zeros(){return [0,0,0,0,0,0,0,0,0,0];}
+function setFree(on){
+  free=on;$('stage').className=on?'stage free':'stage';
+  $('tsub').textContent=on?'Tu mezcla de ahora':'¡Intenta mezclarlo!';
+}
 function newGoal(color,recipe){
+  setFree(false);
   goal={c:color,q:recipe,n:colorName(color)};
   $('tsw').style.background=color;$('tname').textContent=goal.n;reset();
 }
@@ -57,7 +51,8 @@ function randomGoal(){
 function reset(){q=zeros();history=[];update();}
 function update(){
   current=mix(q);
-  var s=current?score(current,goal.c):0;
+  var s=free?0:(current?score(current,goal.c):0);
+  if(free){$('tsw').style.background=current||'#fffaf0';$('tname').textContent=current?colorName(current):'Plato vacío';}
   $('paint').style.background=current||'#fffaf0';
   $('score').innerHTML=!current?'Toca una pintura':'<b>'+s+'%</b> parecido'+(s>=80&&s<100?'<small>Guardar</small>':'!');
   $('score').className=s===100?'perfect':'';
@@ -96,7 +91,7 @@ function store(a){try{localStorage.setItem(KEY,JSON.stringify(a));return true;}c
 /* Best recipe using only the paints she chose: highest score, then fewest steps, then closest colour */
 function best(used,mine,target){
   var t=lab(target),total=mine.reduce(function(a,b){return a+b;},0),k=used.length,max=1,combos=k+1,win=null,c=zeros();
-  while(max<30&&combos*(max+1+k)/(max+1)<=45000){max++;combos=combos*(max+k)/max;}
+  while(max<30&&combos*(max+1+k)/(max+1)<=30000){max++;combos=combos*(max+k)/max;}
   function check(q,n){
     var m=mix(q),l=lab(m),d=Math.sqrt(Math.pow(l[0]-t[0],2)+Math.pow(l[1]-t[1],2)+Math.pow(l[2]-t[2],2)),
       p=d<1?100:Math.max(0,Math.min(99,Math.round(100-d*1.2)));
@@ -113,15 +108,16 @@ function best(used,mine,target){
 var saving=false;
 function save(){
   if(saving)return;
+  if(free&&!current)return toast('Primero añade algo de pintura.');
   saving=true;
-  var g=goal,mine=q.slice(),used=[];
+  var g=free?{c:current,n:colorName(current)}:goal,mine=q.slice(),used=[];
   mine.forEach(function(n,i){if(n)used.push(i);});
   toast('Buscando la mejor receta…');
   setTimeout(function(){
     var b=best(used,mine,g.c),a=load();
     saving=false;
     if(a.some(function(r){return r.t===g.c&&r.q.join()===b.q.join();}))return toast('Esta receta ya está guardada.');
-    a.unshift({n:g.n,t:g.c,m:b.m,q:b.q,p:b.p});
+    a.unshift({n:g.n,t:g.c,m:b.m,q:b.q,p:b.p,f:free?1:0});
     if(store(a))toast('✓ Mejor receta guardada: '+b.n+' pasos, '+b.p+'%');
   },60);
 }
@@ -144,7 +140,7 @@ function showList(open){
   }
   el('button','btn cream full','‹ Todas las carpetas',list).onclick=function(){showList();};
   inside.forEach(function(r){
-    var card=el('div','rec','<span class="sw" style="background:'+r.m+'"></span><div class="info"><b>'+r.n+'</b>'+r.p+'% parecido · '+steps(r)+' pasos<br>'+
+    var card=el('div','rec','<span class="sw" style="background:'+(mix(r.q)||r.m)+'"></span><div class="info"><b>'+r.n+'</b>'+(r.f?'Mezcla libre':r.p+'% parecido')+' · '+steps(r)+' pasos<br>'+
       r.q.map(function(n,i){return '<span class="dot'+(n?'':' z')+'"><i style="background:'+P[i][1]+'"></i>'+n+'</span>';}).join('')+'</div>',list);
     card.onclick=function(){detail(r);};
     el('button','del','<svg class="ic" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg>',card).onclick=function(e){
@@ -156,7 +152,7 @@ function showList(open){
 function detail(r){
   var list=$('list');list.innerHTML='';list.scrollTop=0;
   el('button','btn cream full','‹ Volver a la carpeta',list).onclick=function(){showList(family(r.t));};
-  el('div','rec','<span class="sw" style="background:'+r.m+'"></span><div><b>'+r.n+'</b><br>'+r.p+'% parecido</div>',list);
+  el('div','rec','<span class="sw" style="background:'+(mix(r.q)||r.m)+'"></span><div><b>'+r.n+'</b><br>'+(r.f?'Mezcla libre':r.p+'% parecido')+'</div>',list);
   r.q.forEach(function(n,i){el('div','row','<i style="background:'+P[i][1]+'"></i>'+P[i][0]+'<b>'+n+'</b>',list);});
   el('button','btn teal full','Practicar este color',list).onclick=function(){
     newGoal(r.t,score(mix(r.q),r.t)===100?r.q.slice():null);$('recModal').hidden=true;
@@ -199,7 +195,30 @@ $('save').onclick=save;
 $('score').onclick=function(){if(current&&score(current,goal.c)>=80)save();};
 $('pick').onclick=function(){$('pickModal').hidden=false;draw();};
 $('cancel').onclick=function(){$('pickModal').hidden=true;};
-$('ok').onclick=function(){$('pickModal').hidden=true;newGoal(picked,null);};
+/* nearest colour that real paint can make (up to 7 drops) */
+function nearest(h){
+  var t=lab(h),c=zeros(),win=null;
+  (function walk(j,n){
+    if(j===10){
+      if(!n)return;
+      var m=mix(c),l=lab(m),d=Math.pow(l[0]-t[0],2)+Math.pow(l[1]-t[1],2)+Math.pow(l[2]-t[2],2);
+      if(!win||d<win.d)win={d:d,c:m,q:c.slice()};return;
+    }
+    for(var v=0;n+v<=7;v++){c[j]=v;walk(j+1,n+v);}
+    c[j]=0;
+  })(0,0);
+  win.d=Math.sqrt(win.d);return win;
+}
+$('ok').onclick=function(){
+  $('pickModal').hidden=true;toast('Buscando tu color…');
+  var want=picked;
+  setTimeout(function(){
+    var b=nearest(want);newGoal(b.c,b.q);
+    if(b.d>8)toast('Ajustado al color más parecido que se puede mezclar con pintura.');
+  },60);
+};
+$('free').onclick=function(){if(free)randomGoal();else{setFree(true);reset();}};
+$('fsave').onclick=save;
 $('saved').onclick=function(){$('recModal').hidden=false;showList();};
 $('x').onclick=$('close').onclick=function(){$('recModal').hidden=true;};
 

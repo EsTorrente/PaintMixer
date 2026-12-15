@@ -105,3 +105,10 @@ button:active{opacity:.7}
 .folder{display:flex;align-items:center;width:100%;min-height:3.6em;text-align:left;font-size:1.05em}
 .folder i{width:2.2em;height:2.2em;margin-right:.7em;border-radius:48% 55% 44% 53%;border:2px solid #fff;box-shadow:0 2px 3px rgba(60,45,25,.3)}
 .folder b{flex:1}
+
+#free{left:2%;top:.8%;width:35%;height:2.5em;min-height:0;font-size:.8em;padding:0;line-height:1;white-space:nowrap}
+#free .b,.free #free .a{display:none}.free #free .b{display:inline}
+#offline{left:40%;top:1.4%}
+.free #random,.free #hint,.free #score{display:none}
+#fsave{display:none;left:67%}.free #fsave{display:block}
+.note{font-size:.8em;color:#5d6f6d;margin:-4px 6px 10px}
