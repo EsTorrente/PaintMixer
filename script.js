@@ -28,7 +28,7 @@ function colorName(h){
   return n+(l>70?' claro':l<35?' oscuro':' medio');
 }
 
-var q,history,goal,current,free=false;
+var q,history,goal,current,free=false,snap=null;
 function fmt(n){var w=Math.floor(n),f=Math.round((n-w)*4);return (w||!f?w:'')+['','¼','½','¾'][f];}
 function zeros(){return [0,0,0,0,0,0,0,0,0,0];}
 function setFree(on){
@@ -36,7 +36,7 @@ function setFree(on){
   $('tsub').textContent=on?'Tu mezcla de ahora':'¡Intenta mezclarlo!';
 }
 function newGoal(color,recipe){
-  setFree(false);
+  setFree(false);snap=null;
   goal={c:color,q:recipe,n:colorName(color)};
   $('tsw').style.background=color;$('tname').textContent=goal.n;reset();
 }
@@ -60,11 +60,13 @@ function update(){
   if(s===100&&$('win').hidden)Sound.play('win',.22);
   tiles.forEach(function(t,i){var e=t.lastChild;e.textContent=fmt(q[i]);e.className=q[i]?'':'zero';});
   $('win').hidden=s<100;
+  if(s<100&&$('save').disabled){$('save').disabled=false;$('save').textContent='Guardar receta';}
+  try{localStorage.setItem('estado',JSON.stringify({g:goal,q:q,h:history,f:free}));}catch(e){}
 }
 var timer;
 function toast(msg){var t=$('toast');t.textContent=msg;t.hidden=false;clearTimeout(timer);timer=setTimeout(function(){t.hidden=true;},3000);}
 
-function add(i,a){q[i]+=a;history.push([i,a]);update();}
+function add(i,a){snap=null;q[i]+=a;history.push([i,a]);update();}
 function tip(){try{if(!localStorage.getItem('gota')){localStorage.setItem('gota','1');toast('Consejo: mantén pulsada una pintura para añadir solo una gotita 💧');}}catch(e){}}
 var tiles=P.map(function(p,i){
   var b=document.createElement('button');
@@ -95,7 +97,16 @@ function hint(){
   toast('Prueba añadir un poco de '+P[best][0]+extra+'.');
 }
 
-function load(){try{return JSON.parse(localStorage.getItem(KEY))||[];}catch(e){return [];}}
+function load(){
+  var a,fix=false;
+  try{a=JSON.parse(localStorage.getItem(KEY))||[];}catch(e){a=[];}
+  a.forEach(function(r,i){if(!r.id){r.id=Date.now()-i-1;fix=true;}});
+  if(fix)try{localStorage.setItem(KEY,JSON.stringify(a));}catch(e){}
+  return a;
+}
+function lastId(){try{return +localStorage.getItem('ultima')||0;}catch(e){return 0;}}
+function esc(t){return String(t).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+var TAG='<span class="tag">¡Nuevo!</span>';
 function store(a){try{localStorage.setItem(KEY,JSON.stringify(a));return true;}catch(e){toast('No se pudo guardar en este teléfono.');return false;}}
 /* Best recipe using only the paints she chose: highest score, then fewest steps, then closest colour */
 function best(used,mine,target){
@@ -126,8 +137,12 @@ function save(){
     var b=best(used,mine,g.c),a=load();
     saving=false;
     if(a.some(function(r){return r.t===g.c&&r.q.join()===b.q.join();}))return toast('Esta receta ya está guardada.');
-    a.unshift({n:g.n,t:g.c,m:b.m,q:b.q,p:b.p,f:free?1:0});
-    if(store(a))toast('✓ Mejor receta guardada: '+b.n+' pasos, '+b.p+'%');
+    a.unshift({id:Date.now(),n:g.n,t:g.c,m:b.m,q:b.q,p:b.p,f:free?1:0});
+    if(store(a)){
+      try{localStorage.setItem('ultima',a[0].id);}catch(e){}
+      toast('✓ Guardada en «'+folderName(g.c)+'» · '+fmt(b.n)+' pasos, '+b.p+'%');
+      $('save').textContent='✓ Guardada';$('save').disabled=true;
+    }
   },60);
 }
 function el(tag,cls,html,parent){var e=document.createElement(tag);e.className=cls;e.innerHTML=html;parent.appendChild(e);return e;}
@@ -135,21 +150,23 @@ function steps(r){return r.q.reduce(function(x,y){return x+y;},0);}
 var FOLDERS=[['Rojo','Rojos','#d9453a'],['Naranja','Naranjas','#f28a2e'],['Amarillo','Amarillos','#f6d443'],['Verde','Verdes','#5c9a4f'],
 ['Turquesa','Turquesas','#2fa6a0'],['Azul','Azules','#3567b8'],['Violeta','Violetas','#8a62b5'],['Rosa','Rosas','#e486a8'],['Marrón','Marrones','#8c5a35'],
 ['Blanco','Blancos','#f7f4ea'],['Gris','Grises','#9a9a98'],['Negro','Negros','#2a2a2c']];
+function folderName(h){var f=family(h),i;for(i=0;i<FOLDERS.length;i++)if(FOLDERS[i][0]===f)return FOLDERS[i][1];return f;}
 function family(h){var n=colorName(h).split(' ')[0];return n==='Oliva'?'Verde':n;}
 function showList(open){
+  var NEW=lastId();
   var list=$('list'),a=load(),inside=a.filter(function(r){return family(r.t)===open;});list.innerHTML='';list.scrollTop=0;
   if(!a.length)el('p','row','Todavía no hay recetas. ¡Mezcla un color y guárdalo aquí! 🎨',list);
   if(!inside.length){
     FOLDERS.forEach(function(f){
-      var n=a.filter(function(r){return family(r.t)===f[0];}).length;
+      var n=a.filter(function(r){return family(r.t)===f[0];}).length,fresh=a.some(function(r){return r.id===NEW&&family(r.t)===f[0];});
       if(!n)return;
-      el('button','rec folder','<i style="background:'+f[2]+'"></i><b>'+f[1]+'</b><span>'+n+' ›</span>',list).onclick=function(){showList(f[0]);};
+      el('button','rec folder','<i style="background:'+f[2]+'"></i><b>'+f[1]+(fresh?TAG:'')+'</b><span>'+n+' ›</span>',list).onclick=function(){showList(f[0]);};
     });
     return;
   }
   el('button','btn cream full','‹ Todas las carpetas',list).onclick=function(){showList();};
   inside.forEach(function(r){
-    var card=el('div','rec','<span class="sw" style="background:'+(mix(r.q)||r.m)+'"></span><div class="info"><b>'+r.n+'</b>'+(r.f?'Mezcla libre':r.p+'% parecido')+' · '+fmt(steps(r))+' pasos<br>'+
+    var card=el('div','rec','<span class="sw" style="background:'+(mix(r.q)||r.m)+'"></span><div class="info"><b>'+esc(r.n)+(r.id===NEW?TAG:'')+'</b>'+(r.f?'Mezcla libre':r.p+'% parecido')+' · '+fmt(steps(r))+' pasos<br>'+
       r.q.map(function(n,i){return '<span class="dot'+(n?'':' z')+'"><i style="background:'+P[i][1]+'"></i>'+fmt(n)+'</span>';}).join('')+'</div>',list);
     card.onclick=function(){detail(r);};
     el('button','del','<svg class="ic" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg>',card).onclick=function(e){
@@ -161,10 +178,19 @@ function showList(open){
 function detail(r){
   var list=$('list');list.innerHTML='';list.scrollTop=0;
   el('button','btn cream full','‹ Volver a la carpeta',list).onclick=function(){showList(family(r.t));};
-  el('div','rec','<span class="sw" style="background:'+(mix(r.q)||r.m)+'"></span><div><b>'+r.n+'</b><br>'+(r.f?'Mezcla libre':r.p+'% parecido')+'</div>',list);
+  if(r.id===lastId()){try{localStorage.removeItem('ultima');}catch(e){}}
+  var c=el('div','rec','<span class="sw" style="background:'+(mix(r.q)||r.m)+'"></span><div class="info"><span class="lbl">✏ Toca el nombre para cambiarlo</span><input class="nm" maxlength="24" aria-label="Nombre de la receta"><br>'+(r.f?'Mezcla libre':r.p+'% parecido')+'</div>',list),
+      inp=c.getElementsByTagName('input')[0];
+  inp.value=r.n;
+  inp.onkeydown=function(e){if(e.keyCode===13)inp.blur();};
+  inp.onchange=function(){
+    var v=inp.value.replace(/^\s+|\s+$/g,'')||r.n,a=load();
+    a.forEach(function(x){if(x.id===r.id)x.n=v;});
+    inp.value=r.n=v;if(store(a))toast('✓ Nombre guardado');
+  };
   r.q.forEach(function(n,i){el('div','row','<i style="background:'+P[i][1]+'"></i>'+P[i][0]+'<b>'+fmt(n)+'</b>',list);});
   el('button','btn teal full','Practicar este color',list).onclick=function(){
-    newGoal(r.t,score(mix(r.q),r.t)===100?r.q.slice():null);$('recModal').hidden=true;
+    newGoal(r.t,score(mix(r.q),r.t)===100?r.q.slice():null);closeM('recModal');
   };
 }
 
@@ -197,13 +223,16 @@ function point(e,start){
 ['touchend','touchcancel','mouseup'].forEach(function(n){window.addEventListener(n,function(){drag=null;});});
 
 $('random').onclick=$('next').onclick=randomGoal;
-$('reset').onclick=function(){reset();toast('Plato limpio');};
-$('undo').onclick=function(){if(!history.length)return toast('No hay nada que deshacer.');var h=history.pop();q[h[0]]-=h[1];update();};
+$('reset').onclick=function(){if(history.length)snap={q:q.slice(),h:history.slice()};reset();toast('Plato limpio. Deshacer lo recupera.');};
+$('undo').onclick=function(){if(!history.length){if(snap){q=snap.q;history=snap.h;snap=null;update();return toast('Mezcla recuperada');}return toast('No hay nada que deshacer.');}var h=history.pop();q[h[0]]-=h[1];update();};
 $('hint').onclick=hint;
 $('save').onclick=save;
 $('score').onclick=function(){if(current&&score(current,goal.c)>=80)save();};
-$('pick').onclick=function(){$('pickModal').hidden=false;draw();};
-$('cancel').onclick=function(){$('pickModal').hidden=true;};
+$('pick').onclick=function(){openM('pickModal');draw();};
+function openM(id){$(id).hidden=false;try{history.pushState({m:id},'');}catch(e){}}
+function closeM(id){$(id).hidden=true;if(window.history.state&&window.history.state.m)window.history.back();}
+window.addEventListener('popstate',function(){$('pickModal').hidden=true;$('recModal').hidden=true;});
+$('cancel').onclick=function(){closeM('pickModal');};
 /* nearest colour that real paint can make (up to 7 drops) */
 function nearest(h){
   var t=lab(h),c=zeros(),win=null;
@@ -219,7 +248,7 @@ function nearest(h){
   win.d=Math.sqrt(win.d);return win;
 }
 $('ok').onclick=function(){
-  $('pickModal').hidden=true;toast('Buscando tu color…');
+  closeM('pickModal');toast('Buscando tu color…');
   var want=picked;
   setTimeout(function(){
     var b=nearest(want);newGoal(b.c,b.q);
@@ -228,8 +257,8 @@ $('ok').onclick=function(){
 };
 $('free').onclick=function(){if(free)randomGoal();else{setFree(true);reset();}};
 $('fsave').onclick=save;
-$('saved').onclick=function(){$('recModal').hidden=false;showList();};
-$('x').onclick=$('close').onclick=function(){$('recModal').hidden=true;};
+$('saved').onclick=function(){openM('recModal');showList();};
+$('x').onclick=$('close').onclick=function(){closeM('recModal');};
 
 function size(){
   var W=window.innerWidth,H=window.innerHeight;
@@ -239,7 +268,16 @@ function size(){
   var r=Math.floor(Math.min(W,H*.5625,520));
   fit('recStage',r,r*16/9,r/24);
 }
-window.addEventListener('resize',size);size();randomGoal();
+window.addEventListener('resize',function(){if(!/INPUT/.test(document.activeElement.tagName))size();});
+document.addEventListener('focusout',function(){setTimeout(size,300);});
+size();
+(function(){
+  try{
+    var st=JSON.parse(localStorage.getItem('estado'));
+    if(st&&st.g&&st.q&&st.q.length===10){newGoal(st.g.c,st.g.q);q=st.q;history=st.h||[];if(st.f)setFree(true);update();return;}
+  }catch(e){}
+  randomGoal();
+})();
 
 if('serviceWorker' in navigator){
   var sw=navigator.serviceWorker,had=!!sw.controller,waiting;

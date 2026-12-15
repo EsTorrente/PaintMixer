@@ -119,3 +119,10 @@ button:active{opacity:.7}
 #free .b,.free #free .a{display:none}.free #free .b{display:block}
 #score{left:22%;width:56%;top:15.3%;height:4.4%;font-size:1em}
 .tile{-webkit-touch-callout:none}
+
+html,body{overscroll-behavior:none}
+#free{background:#5b7f9e;color:#fff9ea}
+.btn:disabled{opacity:.65;box-shadow:none;transform:translateY(2px)}
+.tag{display:inline-block;margin-left:.4em;padding:.05em .55em;border-radius:1em;background:#f5cd6e;border:1px solid #e3ad3c;color:#234f55;font-size:.62em;font-weight:700;vertical-align:middle;transform:rotate(-4deg)}
+.lbl{display:block;font-size:.75em;color:#8a7a5f}
+.nm{width:100%;font:inherit;font-weight:700;font-size:1.2em;color:#234f55;background:#fffdf5;border:2px solid #e3c9a8;border-radius:.6em;padding:.15em .4em;margin:.1em 0 .2em}
