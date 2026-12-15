@@ -126,3 +126,10 @@ html,body{overscroll-behavior:none}
 .tag{display:inline-block;margin-left:.4em;padding:.05em .55em;border-radius:1em;background:#f5cd6e;border:1px solid #e3ad3c;color:#234f55;font-size:.62em;font-weight:700;vertical-align:middle;transform:rotate(-4deg)}
 .lbl{display:block;font-size:.75em;color:#8a7a5f}
 .nm{width:100%;font:inherit;font-weight:700;font-size:1.2em;color:#234f55;background:#fffdf5;border:2px solid #e3c9a8;border-radius:.6em;padding:.15em .4em;margin:.1em 0 .2em}
+
+#toast{pointer-events:auto;z-index:10}
+#offline{left:50%;top:calc(.8% + 1.64em);transform:translateX(-50%);white-space:nowrap;text-align:center;line-height:1.2}
+#mute{top:calc(.8% + .3em)}
+#more{left:50%;top:73.5%;transform:translateX(-50%);background:rgba(35,79,85,.9);color:#fff9ea;border-radius:1em;padding:.3em .9em;font-size:.8em;white-space:nowrap;pointer-events:none}
+.hint{font-size:.8em;color:#7a6c55;text-align:center;margin:0 .3em .6em}
+.pen{font-size:.7em;opacity:.55}
