@@ -112,3 +112,10 @@ button:active{opacity:.7}
 .free #random,.free #hint,.free #score{display:none}
 #fsave{display:none;left:67%}.free #fsave{display:block}
 .note{font-size:.8em;color:#5d6f6d;margin:-4px 6px 10px}
+
+#free{left:2%;top:.8%;width:3.3em;height:3.3em;min-height:0;padding:0;border-radius:50%;font-size:1em;color:#234f55;line-height:1}
+#free span{display:block;text-align:center}#free .ic{display:block;margin:0 auto 1px}
+#free small{display:block;font-size:.65em}
+#free .b,.free #free .a{display:none}.free #free .b{display:block}
+#score{left:22%;width:56%;top:15.3%;height:4.4%;font-size:1em}
+.tile{-webkit-touch-callout:none}

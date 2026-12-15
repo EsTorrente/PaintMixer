@@ -1,7 +1,7 @@
 (function(){
 'use strict';
 var P=[['Negro','#1f1f22',1],['Blanco titanio','#fbfaf6',1.3],['Bermellón','#e8452c',1],['Naranja','#f7861d',1],['Amarillo limón','#fbe12d',1],
-['Azul ultramar','#2b48b4',1],['Azul cerúleo','#1f93d6',1],['Siena tostada','#94461f',1],['Verde viridiana','#22705a',1],['Verde vejiga','#6f8a1f',1]];
+['Azul ultramar','#2b48b4',1],['Azul cerúleo','#1f93d6',1],['Siena tostada','#94461f',1],['Verde viridiana','#22705a',1],['Verde savia','#6f8a1f',1]];
 var KEY='recetas-mezcla';
 function $(id){return document.getElementById(id);}
 function rgb(h){return [1,3,5].map(function(i){return parseInt(h.substr(i,2),16);});}
@@ -29,6 +29,7 @@ function colorName(h){
 }
 
 var q,history,goal,current,free=false;
+function fmt(n){var w=Math.floor(n),f=Math.round((n-w)*4);return (w||!f?w:'')+['','¼','½','¾'][f];}
 function zeros(){return [0,0,0,0,0,0,0,0,0,0];}
 function setFree(on){
   free=on;$('stage').className=on?'stage free':'stage';
@@ -57,17 +58,25 @@ function update(){
   $('score').innerHTML=!current?'Toca una pintura':'<b>'+s+'%</b> parecido'+(s>=80&&s<100?'<small>Guardar</small>':'!');
   $('score').className=s===100?'perfect':'';
   if(s===100&&$('win').hidden)Sound.play('win',.22);
-  tiles.forEach(function(t,i){var e=t.lastChild;e.textContent=q[i];e.className=q[i]?'':'zero';});
+  tiles.forEach(function(t,i){var e=t.lastChild;e.textContent=fmt(q[i]);e.className=q[i]?'':'zero';});
   $('win').hidden=s<100;
 }
 var timer;
 function toast(msg){var t=$('toast');t.textContent=msg;t.hidden=false;clearTimeout(timer);timer=setTimeout(function(){t.hidden=true;},3000);}
 
+function add(i,a){q[i]+=a;history.push([i,a]);update();}
+function tip(){try{if(!localStorage.getItem('gota')){localStorage.setItem('gota','1');toast('Consejo: mantén pulsada una pintura para añadir solo una gotita 💧');}}catch(e){}}
 var tiles=P.map(function(p,i){
   var b=document.createElement('button');
   b.className='tile';b.style.left=(2.5+i%5*19.2)+'%';b.style.top=i<5?'2%':'52%';
   b.innerHTML='<i style="background:'+p[1]+'"></i>'+p[0]+'<em></em>';
-  b.onclick=function(){q[i]++;history.push(i);update();};
+  var t,T='ontouchstart' in window;
+  function stop(){clearTimeout(t);}
+  function start(){b.held=false;stop();t=setTimeout(function(){b.held=true;add(i,.25);Sound.play('drop');if(navigator.vibrate)navigator.vibrate(12);},450);}
+  b.addEventListener(T?'touchstart':'mousedown',start);
+  (T?['touchend','touchmove','touchcancel']:['mouseup','mouseleave']).forEach(function(n){b.addEventListener(n,stop);});
+  b.oncontextmenu=function(){return false;};
+  b.onclick=function(){if(b.held){b.held=false;return;}add(i,1);tip();};
   $('paints').appendChild(b);return b;
 });
 function hint(){
@@ -140,8 +149,8 @@ function showList(open){
   }
   el('button','btn cream full','‹ Todas las carpetas',list).onclick=function(){showList();};
   inside.forEach(function(r){
-    var card=el('div','rec','<span class="sw" style="background:'+(mix(r.q)||r.m)+'"></span><div class="info"><b>'+r.n+'</b>'+(r.f?'Mezcla libre':r.p+'% parecido')+' · '+steps(r)+' pasos<br>'+
-      r.q.map(function(n,i){return '<span class="dot'+(n?'':' z')+'"><i style="background:'+P[i][1]+'"></i>'+n+'</span>';}).join('')+'</div>',list);
+    var card=el('div','rec','<span class="sw" style="background:'+(mix(r.q)||r.m)+'"></span><div class="info"><b>'+r.n+'</b>'+(r.f?'Mezcla libre':r.p+'% parecido')+' · '+fmt(steps(r))+' pasos<br>'+
+      r.q.map(function(n,i){return '<span class="dot'+(n?'':' z')+'"><i style="background:'+P[i][1]+'"></i>'+fmt(n)+'</span>';}).join('')+'</div>',list);
     card.onclick=function(){detail(r);};
     el('button','del','<svg class="ic" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg>',card).onclick=function(e){
       e.stopPropagation();
@@ -153,7 +162,7 @@ function detail(r){
   var list=$('list');list.innerHTML='';list.scrollTop=0;
   el('button','btn cream full','‹ Volver a la carpeta',list).onclick=function(){showList(family(r.t));};
   el('div','rec','<span class="sw" style="background:'+(mix(r.q)||r.m)+'"></span><div><b>'+r.n+'</b><br>'+(r.f?'Mezcla libre':r.p+'% parecido')+'</div>',list);
-  r.q.forEach(function(n,i){el('div','row','<i style="background:'+P[i][1]+'"></i>'+P[i][0]+'<b>'+n+'</b>',list);});
+  r.q.forEach(function(n,i){el('div','row','<i style="background:'+P[i][1]+'"></i>'+P[i][0]+'<b>'+fmt(n)+'</b>',list);});
   el('button','btn teal full','Practicar este color',list).onclick=function(){
     newGoal(r.t,score(mix(r.q),r.t)===100?r.q.slice():null);$('recModal').hidden=true;
   };
@@ -189,7 +198,7 @@ function point(e,start){
 
 $('random').onclick=$('next').onclick=randomGoal;
 $('reset').onclick=function(){reset();toast('Plato limpio');};
-$('undo').onclick=function(){if(!history.length)return toast('No hay nada que deshacer.');q[history.pop()]--;update();};
+$('undo').onclick=function(){if(!history.length)return toast('No hay nada que deshacer.');var h=history.pop();q[h[0]]-=h[1];update();};
 $('hint').onclick=hint;
 $('save').onclick=save;
 $('score').onclick=function(){if(current&&score(current,goal.c)>=80)save();};

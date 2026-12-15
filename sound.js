@@ -34,6 +34,7 @@ var Sound=(function(){
     reset:function(t){noise(t,900,500,.16,.08,'lowpass');noise(t+.17,600,1100,.18,.07,'lowpass');},
     hint:function(t){tone(t,1320,1318,.5,.06);tone(t+.09,1760,1757,.55,.045);},
     win:function(t){[523,659,784].forEach(function(f,i){tone(t+i*.13,f,f,.4,.09,'triangle');});},
+    drop:function(t){var v=1.15+Math.random()*.2;tone(t,720*v,320*v,.08,.07);},
     click:function(t){tone(t,520,300,.04,.035,'triangle');}
   };
   function play(name,delay){
@@ -49,7 +50,7 @@ var Sound=(function(){
   document.addEventListener('click',function(e){
     var b=e.target;
     while(b&&b.nodeName!=='BUTTON'&&b.nodeName!=='button')b=b.parentNode;
-    if(!b)return;
+    if(!b||b.held)return;
     if(b===btn){
       on=!on;try{localStorage.setItem('sonido',on?'on':'off');}catch(x){}
       show();play('click');return;
